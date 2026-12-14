@@ -1,13 +1,43 @@
 import streamlit as st
 import pandas as pd
-import plotly.express as px
+
 from snownlp import SnowNLP
 
 # 页面基础配置
 st.set_page_config(
     page_title="Media Comment Sentiment Analysis Tool",
-    layout="wide"
+    layout="wide", initial_sidebar_state="collapsed"
 )
+
+def sentiment_analyse(text):
+    text_str = str(text)
+    nlp_result = SnowNLP(text_str)
+    score = nlp_result.sentiments
+    if score > 0.6:
+        return "正向", score
+    elif score < 0.4:
+        return "负向", score
+    else:
+        return "中性", score
+
+def show_results(df, column):
+    st.title("Audience sentiment")
+    st.caption(f"Chinese entertainment comments   /   {len(df)} comments   /   SnowNLP")
+    left, right = st.columns([1, 2.25], gap="large")
+    with left:
+        st.subheader("Sentiment")
+        for label, name in zip(["正向","中性","负向"],["Positive","Neutral","Negative"]):
+            count = int(df["情感倾向"].eq(label).sum())
+            st.write(f"{name}　**{count}**")
+            st.progress(count / len(df))
+    with right:
+        st.subheader("Comment scores")
+        view = df[[column,"情感分数","情感倾向"]].copy()
+        view.columns = ["Comment","Score","Label"]
+        view["Score"] = view.Score.round(3)
+        view["Label"] = view.Label.map({"正向":"Positive","中性":"Neutral","负向":"Negative"})
+        st.dataframe(view, hide_index=True, use_container_width=True, height=390)
+
 
 # 侧边导航
 menu = st.sidebar.selectbox(
@@ -17,26 +47,11 @@ menu = st.sidebar.selectbox(
 
 # ---------------------- 页面1 项目概述 ----------------------
 if menu == "项目概述":
-    st.title("文娱社交媒体评论情感分析工具")
-    st.divider()
-    col_left, col_right = st.columns([2,1])
-    with col_left:
-        st.markdown("""
-### 项目背景
-在综艺、艺人新媒体宣发工作中，各大社交平台持续产生海量用户评论。
-依靠人工逐条筛查舆论倾向耗时久、主观性较强。
-本工具通过自然语言处理技术，批量完成中文评论情感识别，统计舆论分布，生成可视化结果，为宣发策略调整提供参考。
-
-### 技术实现
-编程语言：Python
-文本情感计算：SnowNLP
-网页交互界面：Streamlit
-数据可视化：Plotly
-数据处理：Pandas
-        """)
-    with col_right:
-        st.info("适用场景：短视频评论、微博评论、综艺相关粉丝舆论分析")
-        st.success("工作流程：导入原始评论 → 数据清洗 → 情感分析 → 可视化统计 → 导出结果")
+    from pathlib import Path
+    sample = pd.read_csv(Path(__file__).with_name("sample_comments.csv"))
+    sample["情感倾向"], sample["情感分数"] = zip(*sample["评论内容"].map(sentiment_analyse))
+    show_results(sample, "评论内容")
+    st.caption("Sample data  /  使用侧栏上传自己的 CSV 文件。")
 
 # ---------------------- 页面2 数据上传与清洗 ----------------------
 elif menu == "数据上传与清洗":
@@ -90,29 +105,13 @@ elif menu == "评论情感分析":
         text_column = st.session_state["text_column"]
         st.caption(f"评论文本列：{text_column}")
 
-        def sentiment_analyse(text):
-            text_str = str(text)
-            nlp_result = SnowNLP(text_str)
-            score = nlp_result.sentiments
-            if score > 0.6:
-                return "正向", score
-            elif score < 0.4:
-                return "负向", score
-            else:
-                return "中性", score
-
         if st.button("开始批量分析"):
             result_list = df[text_column].apply(lambda x: sentiment_analyse(x))
             df["情感倾向"] = [item[0] for item in result_list]
             df["情感分数"] = [item[1] for item in result_list]
             st.session_state["final_data"] = df
 
-            st.success("分析运算结束")
-            st.dataframe(df)
-            st.divider()
-            st.subheader("情感分布统计图表")
-            chart = px.pie(df, names="情感倾向", title="评论情感分布统计")
-            st.plotly_chart(chart, use_container_width=True)
+            show_results(df, text_column)
 
 # ---------------------- 页面4 结果导出 ----------------------
 elif menu == "结果导出":

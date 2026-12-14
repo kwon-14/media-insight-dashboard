@@ -14,7 +14,7 @@ I am an undergraduate student majoring in Software Engineering. I pay attention 
 * Pandas：数据清洗 Data cleaning
 * SnowNLP：中文情感计算 Chinese text sentiment analysis
 * Streamlit：网页交互界面 Web interactive framework
-* Plotly：可视化绘图 Data visualization
+* Streamlit progress bars and interactive score table
 
 ## 本地运行指南 How to Run Locally
 
@@ -24,8 +24,10 @@ python -m streamlit run app.py
 ```
 上传 sample_comments.csv，选择「评论内容」列并清洗，运行分析并导出 CSV。10 条样例仅用于演示。
 
-## 项目运行截图
-![首页界面](screenshots/home.png)
-![数据清洗页面](screenshots/clean.png)
-![情感分析页面](screenshots/analysis.png)
-![结果导出页面](screenshots/export.png)
+## Sample dashboard
+
+![Live sample results](screenshots/sample-dashboard.png)
+
+The home page scores ten sample comments. Open the sidebar to upload a CSV, choose the comment column, clean the data and run your own analysis. Export labelled rows from the final page. Scores describe the model's predictions and can differ from a reader's interpretation.
+
+首页展示 10 条样例的实时评分。展开左上角侧栏可上传自己的 CSV、清洗评论、批量分析及导出结果。
