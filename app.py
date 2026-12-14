@@ -46,14 +46,34 @@ elif menu == "数据上传与清洗":
     raw_file = st.file_uploader("上传csv格式评论数据", type="csv")
 
     if raw_file:
-        df_raw = pd.read_csv(raw_file)
+        import hashlib
+        digest = hashlib.sha256(raw_file.getvalue()).hexdigest()
+        if digest != st.session_state.get("source_digest"):
+            for key in ("clean_data", "final_data", "raw_data"):
+                st.session_state.pop(key, None)
+            st.session_state["source_digest"] = digest
+        try:
+            df_raw = pd.read_csv(raw_file, keep_default_na=False)
+        except (ValueError, pd.errors.ParserError, pd.errors.EmptyDataError):
+            st.error("无法读取文件，请上传带表头的 UTF-8 CSV。")
+            st.stop()
+        if df_raw.empty:
+            st.error("文件中没有评论记录。")
+            st.stop()
         st.session_state["raw_data"] = df_raw
         st.subheader("原始数据预览")
         st.dataframe(df_raw)
         st.write(f"原始数据总条数：{df_raw.shape[0]}")
 
+        column = st.selectbox("选择评论文本列", df_raw.columns)
         if st.button("去除空行，生成清洗后数据集"):
-            df_clean = df_raw.dropna()
+            st.session_state.pop("final_data", None)
+            st.session_state.pop("clean_data", None)
+            df_clean = df_raw.loc[df_raw[column].astype(str).str.strip().ne("")].copy()
+            if df_clean.empty:
+                st.error("所选列没有有效评论。")
+                st.stop()
+            st.session_state["text_column"] = column
             st.session_state["clean_data"] = df_clean
             st.success(f"清洗完成！原始{df_raw.shape[0]} 条，有效数据 {df_clean.shape[0]} 条")
 
@@ -66,8 +86,9 @@ elif menu == "评论情感分析":
     if "clean_data" not in st.session_state:
         st.warning("请先前往【数据上传与清洗】导入并处理数据")
     else:
-        df = st.session_state["clean_data"]
-        text_column = st.selectbox("选择存储评论文本的列", df.columns)
+        df = st.session_state["clean_data"].copy()
+        text_column = st.session_state["text_column"]
+        st.caption(f"评论文本列：{text_column}")
 
         def sentiment_analyse(text):
             text_str = str(text)
@@ -103,7 +124,7 @@ elif menu == "结果导出":
     else:
         export_df = st.session_state["final_data"]
         st.dataframe(export_df)
-        output_csv = export_df.to_csv(index=False, encoding="utf-8-sig")
+        output_csv = export_df.to_csv(index=False).encode("utf-8-sig")
         st.download_button(
             "下载csv结果文件",
             data=output_csv,

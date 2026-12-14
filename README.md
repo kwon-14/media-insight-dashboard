@@ -18,11 +18,14 @@ I am an undergraduate student majoring in Software Engineering. I pay attention 
 
 ## 本地运行指南 How to Run Locally
 
-1. 安装依赖库 Install dependencies
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+上传 sample_comments.csv，选择「评论内容」列并清洗，运行分析并导出 CSV。10 条样例仅用于演示。
 
 ## 项目运行截图
 ![首页界面](screenshots/home.png)
 ![数据清洗页面](screenshots/clean.png)
 ![情感分析页面](screenshots/analysis.png)
 ![结果导出页面](screenshots/export.png)
-
